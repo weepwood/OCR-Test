@@ -1,0 +1,10 @@
+# 请先根据 CUDA 版本单独安装 PyTorch 与 torchvision。
+Flask>=3.1,<4
+transformers==4.57.1
+Pillow>=12.1,<13
+matplotlib>=3.10,<4
+einops>=0.8,<1
+addict>=2.4,<3
+easydict>=1.13,<2
+PyMuPDF>=1.27,<2
+psutil>=7.2,<8

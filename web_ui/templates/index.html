@@ -3,681 +3,782 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Unlimited-OCR · 文档解析</title>
+<title>Unlimited-OCR · 文档解析工作台</title>
 <style>
   :root {
-    --bg: #0b0e14;
-    --surface: #131820;
-    --card: #1a212e;
-    --card-hover: #212a3a;
-    --border: #2a3346;
-    --text: #e8edf5;
-    --text-dim: #8892a8;
-    --accent: #6c8cff;
-    --accent-glow: rgba(108,140,255,0.2);
+    color-scheme: dark;
+    --bg: #0a0d13;
+    --surface: #111722;
+    --card: #171f2d;
+    --card-soft: #1d2737;
+    --border: #2a3548;
+    --text: #edf2fa;
+    --muted: #93a0b6;
+    --accent: #7592ff;
+    --accent-soft: rgba(117, 146, 255, .16);
     --green: #4ade80;
-    --green-dim: rgba(74,222,128,0.15);
-    --orange: #fb923c;
-    --red: #f87171;
-    --radius: 12px;
-    --radius-sm: 8px;
+    --orange: #fbbf24;
+    --red: #fb7185;
+    --radius: 14px;
+    --radius-sm: 9px;
   }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
-    background: var(--bg);
-    color: var(--text);
     min-height: 100vh;
+    background:
+      radial-gradient(circle at 70% -20%, rgba(117, 146, 255, .16), transparent 34%),
+      var(--bg);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", "Noto Sans SC", system-ui, sans-serif;
   }
+  button, input { font: inherit; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* ── Header ── */
   header {
-    padding: 20px 32px;
-    display: flex; align-items: center; gap: 16px;
+    min-height: 72px;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
     border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    background: rgba(17, 23, 34, .88);
+    backdrop-filter: blur(16px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
   }
-  header .logo {
-    width: 36px; height: 36px;
+  .logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
     background: linear-gradient(135deg, var(--accent), #a78bfa);
-    border-radius: 10px;
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 18px; color: #fff;
+    box-shadow: 0 10px 30px rgba(117, 146, 255, .25);
   }
-  header h1 { font-size: 18px; font-weight: 600; }
-  header .badge {
-    margin-left: auto;
-    font-size: 12px; padding: 4px 12px;
-    border-radius: 20px;
-    background: var(--green-dim);
-    color: var(--green);
-  }
-  header .badge.loading { background: rgba(251,191,36,0.15); color: var(--orange); }
-  header .badge.error { background: rgba(248,113,113,0.15); color: var(--red); }
-
-  /* ── Layout ── */
-  .app { display: flex; gap: 0; height: calc(100vh - 77px); }
-  .sidebar {
-    width: 360px; min-width: 360px;
-    padding: 20px;
-    border-right: 1px solid var(--border);
-    overflow-y: auto;
-    background: var(--surface);
-    display: flex; flex-direction: column; gap: 16px;
-  }
-  .main {
-    flex: 1; padding: 20px;
-    overflow-y: auto;
-    display: flex; flex-direction: column; gap: 16px;
-  }
-
-  /* ── Cards ── */
-  .card {
+  .brand h1 { margin: 0; font-size: 17px; }
+  .brand p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+  .header-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 11px;
+    color: var(--muted);
     background: var(--card);
+    font-size: 12px;
+  }
+  .badge.ready { color: var(--green); border-color: rgba(74, 222, 128, .35); }
+  .badge.loading { color: var(--orange); border-color: rgba(251, 191, 36, .35); }
+  .badge.error { color: var(--red); border-color: rgba(251, 113, 133, .35); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 350px minmax(0, 1fr);
+    min-height: calc(100vh - 72px);
+  }
+  aside {
+    padding: 18px;
+    border-right: 1px solid var(--border);
+    background: rgba(17, 23, 34, .72);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  main {
+    min-width: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card, .panel {
+    background: linear-gradient(180deg, rgba(29, 39, 55, .82), rgba(23, 31, 45, .92));
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 16px;
   }
+  .card { padding: 15px; }
   .card-title {
-    font-size: 12px; font-weight: 600; text-transform: uppercase;
-    letter-spacing: 0.5px; color: var(--text-dim);
-    margin-bottom: 12px;
+    margin-bottom: 11px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
   }
 
-  /* ── Upload Zone ── */
   .upload-zone {
+    min-height: 154px;
+    padding: 20px;
     border: 2px dashed var(--border);
-    border-radius: var(--radius);
-    padding: 32px 16px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
     text-align: center;
     cursor: pointer;
-    transition: all .25s;
+    transition: .2s ease;
     position: relative;
   }
-  .upload-zone:hover,
-  .upload-zone.dragover {
+  .upload-zone:hover, .upload-zone.dragover {
     border-color: var(--accent);
-    background: var(--accent-glow);
+    background: var(--accent-soft);
   }
-  .upload-zone .icon {
-    font-size: 40px; margin-bottom: 8px;
-    opacity: 0.5;
-  }
-  .upload-zone .label {
-    font-size: 14px; color: var(--text-dim);
-  }
-  .upload-zone .hint {
-    font-size: 12px; color: var(--text-dim); opacity: 0.6;
-    margin-top: 4px;
-  }
-  .upload-zone input[type="file"] {
-    position: absolute; inset: 0; opacity: 0; cursor: pointer;
-  }
-
-  /* ── Params ── */
-  .param-group { display: flex; flex-direction: column; gap: 4px; }
-  .param-group label {
-    font-size: 12px; color: var(--text-dim);
-    display: flex; justify-content: space-between;
-  }
-  .param-group select,
-  .param-group input[type="number"] {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    padding: 8px 12px;
-    font-size: 13px;
-    width: 100%;
-    outline: none;
-    transition: border .2s;
-  }
-  .param-group select:focus,
-  .param-group input:focus { border-color: var(--accent); }
-
-  .mode-btns {
-    display: flex; gap: 8px;
-  }
-  .mode-btn {
-    flex: 1; padding: 8px; text-align: center;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    color: var(--text-dim);
-    cursor: pointer;
-    font-size: 13px;
-    transition: all .2s;
-  }
-  .mode-btn:hover { border-color: var(--accent); color: var(--text); }
-  .mode-btn.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-  }
-
-  /* ── Button ── */
-  .btn {
-    padding: 10px 20px;
-    border: none; border-radius: var(--radius-sm);
-    font-size: 14px; font-weight: 600;
-    cursor: pointer;
-    transition: all .2s;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-  }
-  .btn-primary {
-    background: var(--accent);
-    color: #fff;
-  }
-  .btn-primary:hover { filter: brightness(1.15); }
-  .btn-primary:disabled {
-    opacity: 0.4; cursor: not-allowed; filter: none;
-  }
-
-  /* ── Progress ── */
-  .progress {
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 34px; opacity: .72; }
+  .upload-label { margin-top: 8px; font-size: 14px; }
+  .upload-hint { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+  .file-card {
     display: none;
-  }
-  .progress.active { display: block; }
-  .progress-bar {
-    height: 4px;
-    background: var(--border);
-    border-radius: 4px;
-    overflow: hidden;
-    margin-top: 8px;
-  }
-  .progress-bar .fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--accent), #a78bfa);
-    width: 0;
-    border-radius: 4px;
-    transition: width .3s;
-    animation: shimmer 1.5s infinite;
-  }
-  @keyframes shimmer {
-    0%,100% { opacity: 1; }
-    50% { opacity: 0.6; }
-  }
-  .progress-text {
-    font-size: 12px; color: var(--text-dim);
-    margin-top: 4px;
-  }
-
-  /* ── Results ── */
-  .result-empty {
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    flex: 1;
-    color: var(--text-dim); opacity: 0.4;
+    margin-top: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    align-items: center;
     gap: 8px;
+    font-size: 12px;
   }
-  .result-empty .icon { font-size: 56px; }
+  .file-card.show { display: flex; }
+  .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .file-size { color: var(--muted); white-space: nowrap; }
 
-  .result-grid { display: none; }
-  .result-grid.active { display: flex; flex-direction: column; gap: 16px; }
-
-  .result-panels {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    min-height: 400px;
-  }
-  .panel {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    display: flex; flex-direction: column;
-  }
-  .panel-header {
-    padding: 10px 14px;
-    font-size: 12px; font-weight: 600; text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-bottom: 1px solid var(--border);
-    color: var(--text-dim);
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .panel-body {
-    flex: 1; overflow: auto;
-    padding: 14px;
-    position: relative;
-  }
-  .panel-body img {
-    max-width: 100%; height: auto;
-    border-radius: 4px;
-    display: block;
-  }
-
-  /* Text output */
-  .ocr-text {
-    font-family: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
-    font-size: 13px;
-    line-height: 1.7;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-  .ocr-text .tag { color: var(--accent); }
-  .ocr-text .page { color: var(--green); font-weight: 600; }
-  .ocr-text .det { color: var(--orange); }
-
-  /* ── Status toast ── */
-  .toast {
-    position: fixed; bottom: 24px; left: 50%;
-    transform: translateX(-50%);
-    padding: 12px 24px;
-    border-radius: var(--radius-sm);
-    font-size: 13px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    color: var(--text);
-    opacity: 0;
-    transition: all .3s;
-    pointer-events: none;
-    z-index: 999;
-  }
-  .toast.show { opacity: 1; }
-
-  /* ── Scrollbar ── */
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-
-  /* ── Responsive ── */
-  @media (max-width: 860px) {
-    .app { flex-direction: column; }
-    .sidebar { width: 100%; min-width: unset; border-right: none; border-bottom: 1px solid var(--border); max-height: 50vh; }
-    .result-panels { grid-template-columns: 1fr; }
-  }
-
-  /* File info tag */
-  .file-tag {
-    display: none;
-    padding: 6px 12px;
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mode-button {
+    padding: 10px;
+    color: var(--muted);
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    font-size: 12px;
-    color: var(--text-dim);
-    align-items: center; gap: 6px;
-  }
-  .file-tag.show { display: inline-flex; }
-  .file-tag .remove {
-    cursor: pointer; opacity: 0.5;
-    transition: opacity .2s;
-  }
-  .file-tag .remove:hover { opacity: 1; }
-
-  .copy-btn {
-    background: none;
-    border: 1px solid var(--border);
-    color: var(--text-dim);
-    border-radius: 4px;
-    padding: 2px 8px;
-    font-size: 11px;
     cursor: pointer;
-    transition: all .2s;
+    text-align: left;
   }
-  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .mode-button strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 3px; }
+  .mode-button span { font-size: 11px; }
+  .mode-button.active { border-color: var(--accent); background: var(--accent-soft); }
 
-  .stats {
-    display: flex; gap: 16px;
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .field input {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  .button-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .button {
+    min-height: 40px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--card-soft);
+    color: var(--text);
+    cursor: pointer;
+    padding: 8px 13px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .button:hover { border-color: var(--accent); }
+  .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .button:disabled { opacity: .42; cursor: not-allowed; }
+  .button.small { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+
+  .system-list { display: grid; gap: 7px; }
+  .system-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+  .system-row span:first-child { color: var(--muted); }
+  .system-row span:last-child { text-align: right; overflow-wrap: anywhere; }
+
+  .progress { display: none; }
+  .progress.active { display: block; }
+  .progress-track { height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; }
+  .progress-fill {
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent), #a78bfa);
+    transition: width .25s ease;
+  }
+  .progress-text { margin-top: 7px; color: var(--muted); font-size: 12px; }
+
+  .empty-state {
+    min-height: 460px;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+  .empty-state .icon { font-size: 54px; opacity: .5; }
+  .empty-state h2 { margin: 12px 0 6px; color: var(--text); font-size: 18px; }
+  .empty-state p { margin: 0; line-height: 1.7; font-size: 13px; }
+
+  .result-shell { display: none; gap: 16px; }
+  .result-shell.active { display: grid; }
+  .result-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
   }
+  .result-toolbar .spacer { flex: 1; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; }
   .stat {
+    padding: 5px 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    background: var(--card);
     font-size: 12px;
-    color: var(--text-dim);
   }
-  .stat strong {
-    color: var(--text);
-    font-weight: 600;
+  .stat strong { color: var(--text); }
+
+  .panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .panel { min-height: 520px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-header {
+    min-height: 46px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .panel-body { min-height: 0; flex: 1; overflow: auto; padding: 14px; }
+  .preview-list { display: grid; gap: 12px; }
+  .preview-item { margin: 0; }
+  .preview-item figcaption { margin-bottom: 6px; color: var(--muted); font-size: 11px; }
+  .preview-item img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+  .pdf-placeholder {
+    min-height: 280px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+  }
+  .ocr-output {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: "Cascadia Code", "JetBrains Mono", monospace;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 18px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-soft);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .35);
+    transition: .2s ease;
+    font-size: 13px;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { border-right: 0; border-bottom: 1px solid var(--border); }
+    .panels { grid-template-columns: 1fr; }
+    .panel { min-height: 420px; }
+  }
+  @media (max-width: 620px) {
+    header { padding: 12px 14px; }
+    .brand p { display: none; }
+    .header-actions .button { display: none; }
+    aside, main { padding: 12px; }
+    .result-toolbar { align-items: stretch; }
+    .result-toolbar .button { flex: 1; }
   }
 </style>
 </head>
 <body>
-
 <header>
   <div class="logo">U</div>
-  <h1>Unlimited OCR</h1>
-  <span class="badge" id="statusBadge">⚡ 加载中...</span>
+  <div class="brand">
+    <h1>Unlimited OCR 工作台</h1>
+    <p>单图与多页 PDF 文档解析</p>
+  </div>
+  <div class="header-actions">
+    <button class="button small" id="loadModelBtn">加载模型</button>
+    <span class="badge loading" id="statusBadge">正在检查服务</span>
+  </div>
 </header>
 
-<div class="app">
-
-  <!-- ── Sidebar ── -->
-  <div class="sidebar">
-    <!-- Upload -->
-    <div class="card">
-      <div class="card-title">📄 上传文件</div>
+<div class="layout">
+  <aside>
+    <section class="card">
+      <div class="card-title">上传文件</div>
       <div class="upload-zone" id="dropZone">
-        <div class="icon">☁️</div>
-        <div class="label">拖拽文件到此处</div>
-        <div class="hint">支持 PNG, JPG, WebP, BMP, PDF</div>
-        <input type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.pdf" id="fileInput">
+        <div>
+          <div class="upload-icon">☁</div>
+          <div class="upload-label">点击选择或拖入文件</div>
+          <div class="upload-hint" id="uploadHint">支持 PNG、JPG、WebP、BMP、PDF</div>
+        </div>
+        <input id="fileInput" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.pdf">
       </div>
-      <div class="file-tag" id="fileTag">
+      <div class="file-card" id="fileCard">
         <span>📎</span>
-        <span id="fileName"></span>
-        <span class="remove" id="clearFile">✕</span>
+        <span class="file-name" id="fileName"></span>
+        <span class="file-size" id="fileSize"></span>
+        <button class="button small" id="clearFileBtn" type="button">移除</button>
       </div>
-    </div>
+    </section>
 
-    <!-- Mode -->
-    <div class="card">
-      <div class="card-title">⚙️ 识别模式</div>
-      <div class="mode-btns" id="modeBtns">
-        <div class="mode-btn active" data-mode="gundam">🦸 Gundam<br><small style="font-weight:400;opacity:.7">640px · 裁剪</small></div>
-        <div class="mode-btn" data-mode="base">🏗️ Base<br><small style="font-weight:400;opacity:.7">1024px · 全文</small></div>
+    <section class="card">
+      <div class="card-title">识别模式</div>
+      <div class="mode-grid" id="modeGrid">
+        <button class="mode-button active" data-mode="gundam" type="button">
+          <strong>Gundam</strong><span>640px · 裁剪 · 图文混排</span>
+        </button>
+        <button class="mode-button" data-mode="base" type="button">
+          <strong>Base</strong><span>1024px · 全图 · 长文档</span>
+        </button>
       </div>
-    </div>
+    </section>
 
-    <!-- Params -->
-    <div class="card">
-      <div class="card-title">🔧 高级参数</div>
-      <div class="param-group" style="margin-bottom:10px">
-        <label>最大长度 <span>32768</span></label>
-        <input type="number" value="32768" min="4096" max="65536" id="maxLength">
+    <section class="card">
+      <div class="card-title">高级参数</div>
+      <div class="field">
+        <label for="maxLength"><span>最大输出长度</span><span>4096–65536</span></label>
+        <input id="maxLength" type="number" value="32768" min="4096" max="65536">
       </div>
-      <div class="param-group" style="margin-bottom:10px">
-        <label>N-Gram 窗口 <span>128</span></label>
-        <input type="number" value="128" min="64" max="4096" id="ngramWindow">
+      <div class="field">
+        <label for="ngramWindow"><span>N-Gram 窗口</span><span>64–4096</span></label>
+        <input id="ngramWindow" type="number" value="128" min="64" max="4096">
       </div>
-      <div class="param-group">
-        <label>去重 N-Gram <span>35</span></label>
-        <input type="number" value="35" min="0" max="100" id="noRepeatNgram">
+      <div class="field">
+        <label for="noRepeatNgram"><span>去重 N-Gram</span><span>0–100</span></label>
+        <input id="noRepeatNgram" type="number" value="35" min="0" max="100">
       </div>
-    </div>
+    </section>
 
-    <!-- Submit -->
-    <button class="btn btn-primary" id="runBtn" disabled>
-      ▶ 运行 OCR
-    </button>
+    <div class="button-row">
+      <button class="button primary" id="runBtn" disabled>运行 OCR</button>
+      <button class="button" id="resetBtn" type="button">重置</button>
+    </div>
 
     <div class="progress" id="progress">
-      <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
-      <div class="progress-text" id="progressText">处理中...</div>
-    </div>
-  </div>
-
-  <!-- ── Main ── -->
-  <div class="main">
-    <div class="result-empty" id="emptyState">
-      <div class="icon">🔍</div>
-      <div>上传文件并点击"运行 OCR"</div>
-      <div style="font-size:12px">支持单图 / 多页 PDF 文档解析</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">准备中</div>
     </div>
 
-    <div class="result-grid" id="resultGrid">
-      <div class="result-panels">
-        <!-- Image Panel -->
-        <div class="panel">
-          <div class="panel-header">
-            <span>🖼️ 原图 / 检测框</span>
-          </div>
-          <div class="panel-body" id="imagePanelBody">
-            <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-dim);font-size:13px">等待识别...</div>
-          </div>
-        </div>
-        <!-- Text Panel -->
-        <div class="panel">
-          <div class="panel-header">
-            <span>📝 OCR 结果</span>
-            <button class="copy-btn" id="copyBtn">📋 复制</button>
-          </div>
-          <div class="panel-body">
-            <div class="ocr-text" id="ocrOutput"><span style="color:var(--text-dim)">等待识别...</span></div>
-          </div>
-        </div>
+    <section class="card">
+      <div class="card-title">运行环境</div>
+      <div class="system-list">
+        <div class="system-row"><span>模型</span><span id="modelStatus">未知</span></div>
+        <div class="system-row"><span>计算设备</span><span id="deviceInfo">未知</span></div>
+        <div class="system-row"><span>文件限制</span><span id="limitInfo">未知</span></div>
+        <div class="system-row"><span>结果保留</span><span id="retentionInfo">未知</span></div>
       </div>
-      <!-- Stats -->
-      <div class="stats" id="stats"></div>
-      <!-- Markdown preview (hidden by default, toggled) -->
-    </div>
-  </div>
+    </section>
+  </aside>
+
+  <main>
+    <section class="empty-state" id="emptyState">
+      <div>
+        <div class="icon">⌕</div>
+        <h2>选择文档开始识别</h2>
+        <p>首次运行会加载模型，耗时取决于磁盘和显卡。<br>同一时间只执行一个推理任务，避免显存溢出。</p>
+      </div>
+    </section>
+
+    <section class="result-shell" id="resultShell">
+      <div class="result-toolbar">
+        <div class="stats" id="stats"></div>
+        <div class="spacer"></div>
+        <button class="button small" id="copyBtn" type="button">复制文本</button>
+        <button class="button small" id="saveTextBtn" type="button">保存 Markdown</button>
+        <a class="button small" id="downloadBtn" href="#" hidden>下载全部结果</a>
+      </div>
+
+      <div class="panels">
+        <section class="panel">
+          <div class="panel-header"><span>文档预览与检测结果</span><span id="previewCount"></span></div>
+          <div class="panel-body"><div class="preview-list" id="previewList"></div></div>
+        </section>
+        <section class="panel">
+          <div class="panel-header"><span>OCR 文本</span><span id="characterCount"></span></div>
+          <div class="panel-body"><pre class="ocr-output" id="ocrOutput">等待识别</pre></div>
+        </section>
+      </div>
+    </section>
+  </main>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-// ── State ──────────────────────────────────────────────────────────────────
-let state = {
+const $ = id => document.getElementById(id);
+const state = {
   file: null,
-  mode: 'gundam',
+  previewUrl: null,
+  mode: localStorage.getItem('ocr-mode') || 'gundam',
   processing: false,
-  status: 'loading',
+  info: null,
+  result: null,
 };
 
-// ── DOM refs ───────────────────────────────────────────────────────────────
-const $ = id => document.getElementById(id);
-const fileInput = $('fileInput');
-const dropZone = $('dropZone');
-const fileTag = $('fileTag');
-const fileName = $('fileName');
-const clearFile = $('clearFile');
-const modeBtns = $('modeBtns');
-const runBtn = $('runBtn');
-const progress = $('progress');
-const progressFill = $('progressFill');
-const progressText = $('progressText');
-const statusBadge = $('statusBadge');
-const emptyState = $('emptyState');
-const resultGrid = $('resultGrid');
-const ocrOutput = $('ocrOutput');
-const imagePanelBody = $('imagePanelBody');
-const copyBtn = $('copyBtn');
-const stats = $('stats');
-const toast = $('toast');
-
-// ── Toast ──────────────────────────────────────────────────────────────────
+const allowedExtensions = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'pdf'];
 let toastTimer;
-function showToast(msg, duration=2500) {
-  toast.textContent = msg;
-  toast.classList.add('show');
+let fakeProgressTimer;
+
+function showToast(message, duration = 2800) {
+  $('toast').textContent = message;
+  $('toast').classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), duration);
 }
 
-// ── Status badge ───────────────────────────────────────────────────────────
-function setStatus(label, cls) {
-  statusBadge.textContent = label;
-  statusBadge.className = 'badge' + (cls ? ' ' + cls : '');
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
 
-// ── Check server status ───────────────────────────────────────────────────
-async function checkStatus() {
-  try {
-    const res = await fetch('/api/info');
-    if (!res.ok) throw new Error('Server error');
-    const data = await res.json();
-    setStatus(`✅ ${data.gpu}`, '');
-    return true;
-  } catch(e) {
-    setStatus('❌ 服务器未就绪', 'error');
-    return false;
-  }
+function setStatus(text, type = '') {
+  const badge = $('statusBadge');
+  badge.textContent = text;
+  badge.className = `badge ${type}`.trim();
 }
 
-// ── File handling ──────────────────────────────────────────────────────────
+function setProgress(percent, text, error = false) {
+  $('progress').classList.add('active');
+  $('progressFill').style.width = `${percent}%`;
+  $('progressFill').style.background = error ? 'var(--red)' : '';
+  $('progressText').textContent = text;
+}
+
+function stopProgress(delay = 800) {
+  clearInterval(fakeProgressTimer);
+  setTimeout(() => {
+    $('progress').classList.remove('active');
+    $('progressFill').style.width = '0';
+    $('progressFill').style.background = '';
+  }, delay);
+}
+
+function startFakeProgress() {
+  clearInterval(fakeProgressTimer);
+  let value = 22;
+  setProgress(value, '正在提交任务');
+  fakeProgressTimer = setInterval(() => {
+    value = Math.min(88, value + Math.max(1, Math.round((90 - value) / 9)));
+    setProgress(value, value < 45 ? '正在加载模型' : '正在进行文档识别');
+  }, 1200);
+}
+
+function applyMode(mode) {
+  state.mode = mode;
+  localStorage.setItem('ocr-mode', mode);
+  document.querySelectorAll('.mode-button').forEach(button => {
+    button.classList.toggle('active', button.dataset.mode === mode);
+  });
+  $('ngramWindow').value = mode === 'base' ? 1024 : 128;
+}
+
+function clearPreviewUrl() {
+  if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+  state.previewUrl = null;
+}
+
+function clearFile() {
+  clearPreviewUrl();
+  state.file = null;
+  $('fileInput').value = '';
+  $('fileCard').classList.remove('show');
+  $('runBtn').disabled = true;
+}
+
 function handleFile(file) {
   if (!file) return;
-  const ext = file.name.split('.').pop().toLowerCase();
-  if (!['png','jpg','jpeg','webp','bmp','pdf'].includes(ext)) {
-    showToast('不支持的文件格式');
+  const extension = file.name.split('.').pop().toLowerCase();
+  if (!allowedExtensions.includes(extension)) {
+    showToast('不支持该文件格式');
     return;
   }
+  const maxBytes = (state.info?.limits?.max_upload_mb || 50) * 1024 * 1024;
+  if (file.size > maxBytes) {
+    showToast(`文件超过 ${state.info?.limits?.max_upload_mb || 50} MB 限制`);
+    return;
+  }
+
+  clearPreviewUrl();
   state.file = file;
-  fileName.textContent = file.name;
-  fileTag.classList.add('show');
-  runBtn.disabled = false;
+  $('fileName').textContent = file.name;
+  $('fileSize').textContent = formatBytes(file.size);
+  $('fileCard').classList.add('show');
+  $('runBtn').disabled = false;
+
+  if (file.type.startsWith('image/')) state.previewUrl = URL.createObjectURL(file);
+  renderLocalPreview();
 }
 
-clearFile.addEventListener('click', () => {
-  state.file = null;
-  fileInput.value = '';
-  fileTag.classList.remove('show');
-  runBtn.disabled = true;
-});
+function renderLocalPreview() {
+  if (!state.file) return;
+  $('emptyState').style.display = 'none';
+  $('resultShell').classList.add('active');
+  $('stats').innerHTML = '<span class="stat">等待识别</span>';
+  $('ocrOutput').textContent = '等待识别';
+  $('characterCount').textContent = '';
+  $('downloadBtn').hidden = true;
+  const list = $('previewList');
+  list.replaceChildren();
 
-fileInput.addEventListener('change', e => {
-  if (e.target.files.length) handleFile(e.target.files[0]);
-});
+  if (state.previewUrl) {
+    const figure = document.createElement('figure');
+    figure.className = 'preview-item';
+    const caption = document.createElement('figcaption');
+    caption.textContent = '本地原图预览';
+    const image = document.createElement('img');
+    image.src = state.previewUrl;
+    image.alt = state.file.name;
+    figure.append(caption, image);
+    list.appendChild(figure);
+    $('previewCount').textContent = '1 张';
+  } else {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'pdf-placeholder';
+    placeholder.textContent = `PDF：${state.file.name}`;
+    list.appendChild(placeholder);
+    $('previewCount').textContent = '等待解析页数';
+  }
+}
 
-dropZone.addEventListener('dragover', e => {
-  e.preventDefault();
-  dropZone.classList.add('dragover');
-});
-dropZone.addEventListener('dragleave', () => {
-  dropZone.classList.remove('dragover');
-});
-dropZone.addEventListener('drop', e => {
-  e.preventDefault();
-  dropZone.classList.remove('dragover');
-  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
-});
+function addPreviewImage(list, url, captionText) {
+  const figure = document.createElement('figure');
+  figure.className = 'preview-item';
+  const caption = document.createElement('figcaption');
+  caption.textContent = captionText;
+  const image = document.createElement('img');
+  image.loading = 'lazy';
+  image.src = url;
+  image.alt = captionText;
+  figure.append(caption, image);
+  list.appendChild(figure);
+}
 
-// ── Mode switching ────────────────────────────────────────────────────────
-modeBtns.querySelectorAll('.mode-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    modeBtns.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.mode = btn.dataset.mode;
-    // Auto-adjust ngram window
-    if (state.mode === 'base') {
-      $('ngramWindow').value = 1024;
-    } else {
-      $('ngramWindow').value = 128;
-    }
+function displayResult(data) {
+  state.result = data;
+  $('emptyState').style.display = 'none';
+  $('resultShell').classList.add('active');
+
+  const text = data.markdown || data.text || '';
+  $('ocrOutput').textContent = text || '未返回文本结果';
+  $('characterCount').textContent = `${text.length.toLocaleString()} 字符`;
+  $('stats').replaceChildren();
+
+  const statItems = [
+    ['任务', data.job_id],
+    ['模式', data.mode],
+    ['页数', data.page_count],
+    ['耗时', `${data.elapsed_seconds} 秒`],
+  ];
+  statItems.forEach(([label, value]) => {
+    const item = document.createElement('span');
+    item.className = 'stat';
+    item.innerHTML = `${label}：<strong></strong>`;
+    item.querySelector('strong').textContent = value;
+    $('stats').appendChild(item);
   });
-});
 
-// ── Run OCR ────────────────────────────────────────────────────────────────
-runBtn.addEventListener('click', async () => {
-  if (state.processing || !state.file) return;
+  const list = $('previewList');
+  list.replaceChildren();
+  let count = 0;
+  if (data.box_image) {
+    addPreviewImage(list, `/results/${data.box_image}`, '检测框结果');
+    count += 1;
+  }
+  (data.preview_images || []).slice(0, 12).forEach((path, index) => {
+    addPreviewImage(list, `/results/${path}`, `PDF 第 ${index + 1} 页`);
+    count += 1;
+  });
+  if (!count && data.original_url) {
+    addPreviewImage(list, data.original_url, '原始文件');
+    count = 1;
+  }
+  if (!count) {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'pdf-placeholder';
+    placeholder.textContent = '模型未输出可预览图像';
+    list.appendChild(placeholder);
+  }
+  $('previewCount').textContent = `${count} 张`;
+  $('downloadBtn').href = data.download_url;
+  $('downloadBtn').hidden = false;
+}
+
+async function checkInfo() {
+  try {
+    const response = await fetch('/api/info', { cache: 'no-store' });
+    if (!response.ok) throw new Error('服务状态获取失败');
+    const data = await response.json();
+    state.info = data;
+
+    const statusMap = {
+      ready: ['模型已就绪', 'ready'],
+      loading: ['模型加载中', 'loading'],
+      error: ['模型加载失败', 'error'],
+      not_loaded: ['服务已就绪，模型未加载', 'loading'],
+    };
+    const [label, type] = statusMap[data.model_status] || ['服务已就绪', 'ready'];
+    setStatus(label, type);
+    $('modelStatus').textContent = data.model_status === 'ready' ? '已加载' : data.model_status;
+    $('deviceInfo').textContent = data.gpu || `${data.device}${data.cuda_available ? '' : '（CUDA 不可用）'}`;
+    $('limitInfo').textContent = `${data.limits.max_upload_mb} MB / PDF ${data.limits.max_pdf_pages} 页`;
+    $('retentionInfo').textContent = `${data.limits.retention_hours} 小时`;
+    $('uploadHint').textContent = `支持 PNG、JPG、WebP、BMP、PDF，最大 ${data.limits.max_upload_mb} MB`;
+    $('loadModelBtn').disabled = data.model_status === 'ready' || data.model_status === 'loading';
+  } catch (error) {
+    setStatus('服务不可用', 'error');
+    $('modelStatus').textContent = error.message;
+  }
+}
+
+async function loadModel() {
+  $('loadModelBtn').disabled = true;
+  setStatus('模型加载中', 'loading');
+  try {
+    const response = await fetch('/api/model/load', { method: 'POST' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '模型加载失败');
+    showToast(`模型加载完成，耗时 ${data.model_load_seconds} 秒`);
+  } catch (error) {
+    showToast(error.message, 5000);
+  } finally {
+    await checkInfo();
+  }
+}
+
+async function runOcr() {
+  if (!state.file || state.processing) return;
+  if (!$('maxLength').reportValidity() || !$('ngramWindow').reportValidity() || !$('noRepeatNgram').reportValidity()) return;
 
   state.processing = true;
-  runBtn.disabled = true;
-  runBtn.textContent = '⏳ 处理中...';
-  progress.classList.add('active');
-  progressFill.style.width = '30%';
-  progressText.textContent = '正在提交任务...';
+  $('runBtn').disabled = true;
+  $('runBtn').textContent = '处理中';
+  startFakeProgress();
 
-  const form = new FormData();
-  form.append('file', state.file);
-  form.append('mode', state.mode);
-  form.append('max_length', $('maxLength').value);
-  form.append('ngram_window', $('ngramWindow').value);
-  form.append('no_repeat_ngram_size', $('noRepeatNgram').value);
+  const formData = new FormData();
+  formData.append('file', state.file);
+  formData.append('mode', state.mode);
+  formData.append('max_length', $('maxLength').value);
+  formData.append('ngram_window', $('ngramWindow').value);
+  formData.append('no_repeat_ngram_size', $('noRepeatNgram').value);
 
   try {
-    progressFill.style.width = '50%';
-    progressText.textContent = '模型推理中（可能需要 1-3 分钟）...';
-
-    const res = await fetch('/api/ocr', { method: 'POST', body: form });
-
-    progressFill.style.width = '80%';
-    progressText.textContent = '解析结果...';
-
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || 'OCR 处理失败');
-    }
-
-    const data = await res.json();
-
-    if (!data.success) throw new Error(data.error || '未知错误');
-
-    progressFill.style.width = '95%';
-    progressText.textContent = '渲染结果...';
-
-    // Display results
-    displayResults(data);
-    progressFill.style.width = '100%';
-    progressText.textContent = '✅ 完成';
-
-    setTimeout(() => {
-      progress.classList.remove('active');
-      progressFill.style.width = '0';
-    }, 1000);
-  } catch(e) {
-    progressFill.style.width = '100%';
-    progressFill.style.background = 'var(--red)';
-    progressText.textContent = `❌ ${e.message}`;
-    showToast(`错误: ${e.message}`, 4000);
-    setTimeout(() => {
-      progress.classList.remove('active');
-      progressFill.style.background = '';
-    }, 2000);
+    const response = await fetch('/api/ocr', { method: 'POST', body: formData });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.request_id ? `${data.error}（任务 ${data.request_id}）` : data.error);
+    clearInterval(fakeProgressTimer);
+    setProgress(100, '识别完成');
+    displayResult(data);
+    showToast('OCR 识别完成');
+    await checkInfo();
+    stopProgress();
+  } catch (error) {
+    clearInterval(fakeProgressTimer);
+    setProgress(100, error.message, true);
+    showToast(error.message, 5200);
+    stopProgress(2200);
   } finally {
     state.processing = false;
-    runBtn.disabled = false;
-    runBtn.textContent = '▶ 运行 OCR';
+    $('runBtn').disabled = !state.file;
+    $('runBtn').textContent = '运行 OCR';
   }
-});
-
-// ── Display results ────────────────────────────────────────────────────────
-function displayResults(data) {
-  emptyState.style.display = 'none';
-  resultGrid.classList.add('active');
-
-  // Image panel
-  let imageHtml = '';
-  if (data.box_image) {
-    imageHtml = `<img src="/results/${data.box_image}" alt="检测框" style="width:100%">`;
-  }
-  if (data.images && data.images.length > 0) {
-    data.images.forEach(img => {
-      imageHtml += `<p style="margin-top:8px;font-size:11px;color:var(--text-dim)">📎 ${img.split('/').pop()}</p>`;
-    });
-  }
-  if (imageHtml) {
-    imagePanelBody.innerHTML = imageHtml;
-  } else {
-    imagePanelBody.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:200px;color:var(--text-dim)">无检测框图像输出</div>';
-  }
-
-  // OCR text
-  let text = data.markdown || data.text || '';
-  ocrOutput.textContent = text;
-
-  // Stats
-  stats.innerHTML = `
-    <span class="stat">📝 字符数: <strong>${text.length.toLocaleString()}</strong></span>
-    <span class="stat">🧩 模式: <strong>${state.mode}</strong></span>
-  `;
-  if (data.images) {
-    stats.innerHTML += `<span class="stat">🖼️ 区域图: <strong>${data.images.length}</strong></span>`;
-  }
-
-  showToast('✅ OCR 完成');
 }
 
-// ── Copy ───────────────────────────────────────────────────────────────────
-copyBtn.addEventListener('click', () => {
-  const text = ocrOutput.textContent;
-  if (!text || text === '等待识别...') return;
-  navigator.clipboard.writeText(text).then(() => {
-    showToast('📋 已复制到剪贴板');
-  }).catch(() => {
-    // Fallback
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
+async function copyText() {
+  const text = $('ocrOutput').textContent;
+  if (!text || text === '等待识别') return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('文本已复制');
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
     document.execCommand('copy');
-    ta.remove();
-    showToast('📋 已复制到剪贴板');
-  });
+    area.remove();
+    showToast('文本已复制');
+  }
+}
+
+function saveMarkdown() {
+  const text = $('ocrOutput').textContent;
+  if (!text || text === '等待识别') return;
+  const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `ocr-${state.result?.job_id || Date.now()}.md`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function resetAll() {
+  clearFile();
+  state.result = null;
+  $('resultShell').classList.remove('active');
+  $('emptyState').style.display = '';
+  $('ocrOutput').textContent = '等待识别';
+}
+
+$('fileInput').addEventListener('change', event => handleFile(event.target.files[0]));
+$('clearFileBtn').addEventListener('click', clearFile);
+$('resetBtn').addEventListener('click', resetAll);
+$('runBtn').addEventListener('click', runOcr);
+$('loadModelBtn').addEventListener('click', loadModel);
+$('copyBtn').addEventListener('click', copyText);
+$('saveTextBtn').addEventListener('click', saveMarkdown);
+
+document.querySelectorAll('.mode-button').forEach(button => {
+  button.addEventListener('click', () => applyMode(button.dataset.mode));
 });
 
-// ── Init ───────────────────────────────────────────────────────────────────
-(async function init() {
-  const ok = await checkStatus();
-  if (ok) setStatus('✅ 就绪，可识别');
-  else setStatus('❌ 未就绪', 'error');
+const dropZone = $('dropZone');
+dropZone.addEventListener('dragover', event => {
+  event.preventDefault();
+  dropZone.classList.add('dragover');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', event => {
+  event.preventDefault();
+  dropZone.classList.remove('dragover');
+  handleFile(event.dataTransfer.files[0]);
+});
 
-  // Periodic status check
-  setInterval(async () => {
-    if (!state.processing) await checkStatus();
-  }, 30000);
-})();
+applyMode(state.mode);
+checkInfo();
+setInterval(() => { if (!state.processing) checkInfo(); }, 30000);
 </script>
 </body>
 </html>

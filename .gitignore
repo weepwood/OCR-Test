@@ -2,8 +2,13 @@
 model_cache/
 D:/OCRmodel/
 
-# ── Python embedded environment ──
+# ── Python environments ──
 python312/
+.venv/
+venv/
+
+# ── Local configuration ──
+.env
 
 # ── Test / inference outputs ──
 output/
@@ -24,6 +29,10 @@ __pycache__/
 .eggs/
 dist/
 build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # ── OS ──
 .DS_Store

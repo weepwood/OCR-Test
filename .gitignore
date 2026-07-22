@@ -1,0 +1,49 @@
+# ── Model weights (too large for git) ──
+model_cache/
+D:/OCRmodel/
+
+# ── Python embedded environment ──
+python312/
+
+# ── Test / inference outputs ──
+output/
+output2/
+web_ui/uploads/
+web_ui/results/
+web_ui/model_cache/
+
+# ── Logs ──
+*.log
+web_ui/server.log
+
+# ── Python cache ──
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDE ──
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Download / installer files ──
+*.exe
+*.zip
+*.whl
+get-pip.py
+
+# ── Large assets (decorative GIFs, not needed for code) ──
+Unlimited-OCR/assets/long-horizon-ocr.gif
+
+# ── HuggingFace cache ──
+.cache/

@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unlimited-OCR · 文档解析</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #131820;
+    --card: #1a212e;
+    --card-hover: #212a3a;
+    --border: #2a3346;
+    --text: #e8edf5;
+    --text-dim: #8892a8;
+    --accent: #6c8cff;
+    --accent-glow: rgba(108,140,255,0.2);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.15);
+    --orange: #fb923c;
+    --red: #f87171;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 20px 32px;
+    display: flex; align-items: center; gap: 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  header .logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: #fff;
+  }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header .badge {
+    margin-left: auto;
+    font-size: 12px; padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--green-dim);
+    color: var(--green);
+  }
+  header .badge.loading { background: rgba(251,191,36,0.15); color: var(--orange); }
+  header .badge.error { background: rgba(248,113,113,0.15); color: var(--red); }
+
+  /* ── Layout ── */
+  .app { display: flex; gap: 0; height: calc(100vh - 77px); }
+  .sidebar {
+    width: 360px; min-width: 360px;
+    padding: 20px;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    background: var(--surface);
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .main {
+    flex: 1; padding: 20px;
+    overflow-y: auto;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  /* ── Upload Zone ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 32px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s;
+    position: relative;
+  }
+  .upload-zone:hover,
+  .upload-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+  }
+  .upload-zone .icon {
+    font-size: 40px; margin-bottom: 8px;
+    opacity: 0.5;
+  }
+  .upload-zone .label {
+    font-size: 14px; color: var(--text-dim);
+  }
+  .upload-zone .hint {
+    font-size: 12px; color: var(--text-dim); opacity: 0.6;
+    margin-top: 4px;
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+
+  /* ── Params ── */
+  .param-group { display: flex; flex-direction: column; gap: 4px; }
+  .param-group label {
+    font-size: 12px; color: var(--text-dim);
+    display: flex; justify-content: space-between;
+  }
+  .param-group select,
+  .param-group input[type="number"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 8px 12px;
+    font-size: 13px;
+    width: 100%;
+    outline: none;
+    transition: border .2s;
+  }
+  .param-group select:focus,
+  .param-group input:focus { border-color: var(--accent); }
+
+  .mode-btns {
+    display: flex; gap: 8px;
+  }
+  .mode-btn {
+    flex: 1; padding: 8px; text-align: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 13px;
+    transition: all .2s;
+  }
+  .mode-btn:hover { border-color: var(--accent); color: var(--text); }
+  .mode-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* ── Button ── */
+  .btn {
+    padding: 10px 20px;
+    border: none; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { filter: brightness(1.15); }
+  .btn-primary:disabled {
+    opacity: 0.4; cursor: not-allowed; filter: none;
+  }
+
+  /* ── Progress ── */
+  .progress {
+    display: none;
+  }
+  .progress.active { display: block; }
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-bar .fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #a78bfa);
+    width: 0;
+    border-radius: 4px;
+    transition: width .3s;
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  .progress-text {
+    font-size: 12px; color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* ── Results ── */
+  .result-empty {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    flex: 1;
+    color: var(--text-dim); opacity: 0.4;
+    gap: 8px;
+  }
+  .result-empty .icon { font-size: 56px; }
+
+  .result-grid { display: none; }
+  .result-grid.active { display: flex; flex-direction: column; gap: 16px; }
+
+  .result-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    min-height: 400px;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .panel-header {
+    padding: 10px 14px;
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dim);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-body {
+    flex: 1; overflow: auto;
+    padding: 14px;
+    position: relative;
+  }
+  .panel-body img {
+    max-width: 100%; height: auto;
+    border-radius: 4px;
+    display: block;
+  }
+
+  /* Text output */
+  .ocr-text {
+    font-family: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .ocr-text .tag { color: var(--accent); }
+  .ocr-text .page { color: var(--green); font-weight: 600; }
+  .ocr-text .det { color: var(--orange); }
+
+  /* ── Status toast ── */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%);
+    padding: 12px 24px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    opacity: 0;
+    transition: all .3s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 860px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; min-width: unset; border-right: none; border-bottom: 1px solid var(--border); max-height: 50vh; }
+    .result-panels { grid-template-columns: 1fr; }
+  }
+
+  /* File info tag */
+  .file-tag {
+    display: none;
+    padding: 6px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--text-dim);
+    align-items: center; gap: 6px;
+  }
+  .file-tag.show { display: inline-flex; }
+  .file-tag .remove {
+    cursor: pointer; opacity: 0.5;
+    transition: opacity .2s;
+  }
+  .file-tag .remove:hover { opacity: 1; }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .stats {
+    display: flex; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .stat strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">U</div>
+  <h1>Unlimited OCR</h1>
+  <span class="badge" id="statusBadge">⚡ 加载中...</span>
+</header>
+
+<div class="app">
+
+  <!-- ── Sidebar ── -->
+  <div class="sidebar">
+    <!-- Upload -->
+    <div class="card">
+      <div class="card-title">📄 上传文件</div>
+      <div class="upload-zone" id="dropZone">
+        <div class="icon">☁️</div>
+        <div class="label">拖拽文件到此处</div>
+        <div class="hint">支持 PNG, JPG, WebP, BMP, PDF</div>
+        <input type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.pdf" id="fileInput">
+      </div>
+      <div class="file-tag" id="fileTag">
+        <span>📎</span>
+        <span id="fileName"></span>
+        <span class="remove" id="clearFile">✕</span>
+      </div>
+    </div>
+
+    <!-- Mode -->
+    <div class="card">
+      <div class="card-title">⚙️ 识别模式</div>
+      <div class="mode-btns" id="modeBtns">
+        <div class="mode-btn active" data-mode="gundam">🦸 Gundam<br><small style="font-weight:400;opacity:.7">640px · 裁剪</small></div>
+        <div class="mode-btn" data-mode="base">🏗️ Base<br><small style="font-weight:400;opacity:.7">1024px · 全文</small></div>
+      </div>
+    </div>
+
+    <!-- Params -->
+    <div class="card">
+      <div class="card-title">🔧 高级参数</div>
+      <div class="param-group" style="margin-bottom:10px">
+        <label>最大长度 <span>32768</span></label>
+        <input type="number" value="32768" min="4096" max="65536" id="maxLength">
+      </div>
+      <div class="param-group" style="margin-bottom:10px">
+        <label>N-Gram 窗口 <span>128</span></label>
+        <input type="number" value="128" min="64" max="4096" id="ngramWindow">
+      </div>
+      <div class="param-group">
+        <label>去重 N-Gram <span>35</span></label>
+        <input type="number" value="35" min="0" max="100" id="noRepeatNgram">
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <button class="btn btn-primary" id="runBtn" disabled>
+      ▶ 运行 OCR
+    </button>
+
+    <div class="progress" id="progress">
+      <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">处理中...</div>
+    </div>
+  </div>
+
+  <!-- ── Main ── -->
+  <div class="main">
+    <div class="result-empty" id="emptyState">
+      <div class="icon">🔍</div>
+      <div>上传文件并点击"运行 OCR"</div>
+      <div style="font-size:12px">支持单图 / 多页 PDF 文档解析</div>
+    </div>
+
+    <div class="result-grid" id="resultGrid">
+      <div class="result-panels">
+        <!-- Image Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>🖼️ 原图 / 检测框</span>
+          </div>
+          <div class="panel-body" id="imagePanelBody">
+            <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-dim);font-size:13px">等待识别...</div>
+          </div>
+        </div>
+        <!-- Text Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>📝 OCR 结果</span>
+            <button class="copy-btn" id="copyBtn">📋 复制</button>
+          </div>
+          <div class="panel-body">
+            <div class="ocr-text" id="ocrOutput"><span style="color:var(--text-dim)">等待识别...</span></div>
+          </div>
+        </div>
+      </div>
+      <!-- Stats -->
+      <div class="stats" id="stats"></div>
+      <!-- Markdown preview (hidden by default, toggled) -->
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let state = {
+  file: null,
+  mode: 'gundam',
+  processing: false,
+  status: 'loading',
+};
+
+// ── DOM refs ───────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const fileInput = $('fileInput');
+const dropZone = $('dropZone');
+const fileTag = $('fileTag');
+const fileName = $('fileName');
+const clearFile = $('clearFile');
+const modeBtns = $('modeBtns');
+const runBtn = $('runBtn');
+const progress = $('progress');
+const progressFill = $('progressFill');
+const progressText = $('progressText');
+const statusBadge = $('statusBadge');
+const emptyState = $('emptyState');
+const resultGrid = $('resultGrid');
+const ocrOutput = $('ocrOutput');
+const imagePanelBody = $('imagePanelBody');
+const copyBtn = $('copyBtn');
+const stats = $('stats');
+const toast = $('toast');
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, duration=2500) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+// ── Status badge ───────────────────────────────────────────────────────────
+function setStatus(label, cls) {
+  statusBadge.textContent = label;
+  statusBadge.className = 'badge' + (cls ? ' ' + cls : '');
+}
+
+// ── Check server status ───────────────────────────────────────────────────
+async function checkStatus() {
+  try {
+    const res = await fetch('/api/info');
+    if (!res.ok) throw new Error('Server error');
+    const data = await res.json();
+    setStatus(`✅ ${data.gpu}`, '');
+    return true;
+  } catch(e) {
+    setStatus('❌ 服务器未就绪', 'error');
+    return false;
+  }
+}
+
+// ── File handling ──────────────────────────────────────────────────────────
+function handleFile(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['png','jpg','jpeg','webp','bmp','pdf'].includes(ext)) {
+    showToast('不支持的文件格式');
+    return;
+  }
+  state.file = file;
+  fileName.textContent = file.name;
+  fileTag.classList.add('show');
+  runBtn.disabled = false;
+}
+
+clearFile.addEventListener('click', () => {
+  state.file = null;
+  fileInput.value = '';
+  fileTag.classList.remove('show');
+  runBtn.disabled = true;
+});
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.classList.add('dragover');
+});
+dropZone.addEventListener('dragleave', () => {
+  dropZone.classList.remove('dragover');
+});
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+// ── Mode switching ────────────────────────────────────────────────────────
+modeBtns.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    modeBtns.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+    // Auto-adjust ngram window
+    if (state.mode === 'base') {
+      $('ngramWindow').value = 1024;
+    } else {
+      $('ngramWindow').value = 128;
+    }
+  });
+});
+
+// ── Run OCR ────────────────────────────────────────────────────────────────
+runBtn.addEventListener('click', async () => {
+  if (state.processing || !state.file) return;
+
+  state.processing = true;
+  runBtn.disabled = true;
+  runBtn.textContent = '⏳ 处理中...';
+  progress.classList.add('active');
+  progressFill.style.width = '30%';
+  progressText.textContent = '正在提交任务...';
+
+  const form = new FormData();
+  form.append('file', state.file);
+  form.append('mode', state.mode);
+  form.append('max_length', $('maxLength').value);
+  form.append('ngram_window', $('ngramWindow').value);
+  form.append('no_repeat_ngram_size', $('noRepeatNgram').value);
+
+  try {
+    progressFill.style.width = '50%';
+    progressText.textContent = '模型推理中（可能需要 1-3 分钟）...';
+
+    const res = await fetch('/api/ocr', { method: 'POST', body: form });
+
+    progressFill.style.width = '80%';
+    progressText.textContent = '解析结果...';
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'OCR 处理失败');
+    }
+
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.error || '未知错误');
+
+    progressFill.style.width = '95%';
+    progressText.textContent = '渲染结果...';
+
+    // Display results
+    displayResults(data);
+    progressFill.style.width = '100%';
+    progressText.textContent = '✅ 完成';
+
+    setTimeout(() => {
+      progress.classList.remove('active');
+      progressFill.style.width = '0';
+    }, 1000);
+  } catch(e) {
+    progressFill.style.width = '100%';
+    progressFill.style.background = 'var(--red)';
+    progressText.textContent = `❌ ${e.message}`;
+    showToast(`错误: ${e.message}`, 4000);
+    setTimeout(() => {
+      progress.classList.remove('active');
+      progressFill.style.background = '';
+    }, 2000);
+  } finally {
+    state.processing = false;
+    runBtn.disabled = false;
+    runBtn.textContent = '▶ 运行 OCR';
+  }
+});
+
+// ── Display results ────────────────────────────────────────────────────────
+function displayResults(data) {
+  emptyState.style.display = 'none';
+  resultGrid.classList.add('active');
+
+  // Image panel
+  let imageHtml = '';
+  if (data.box_image) {
+    imageHtml = `<img src="/results/${data.box_image}" alt="检测框" style="width:100%">`;
+  }
+  if (data.images && data.images.length > 0) {
+    data.images.forEach(img => {
+      imageHtml += `<p style="margin-top:8px;font-size:11px;color:var(--text-dim)">📎 ${img.split('/').pop()}</p>`;
+    });
+  }
+  if (imageHtml) {
+    imagePanelBody.innerHTML = imageHtml;
+  } else {
+    imagePanelBody.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:200px;color:var(--text-dim)">无检测框图像输出</div>';
+  }
+
+  // OCR text
+  let text = data.markdown || data.text || '';
+  ocrOutput.textContent = text;
+
+  // Stats
+  stats.innerHTML = `
+    <span class="stat">📝 字符数: <strong>${text.length.toLocaleString()}</strong></span>
+    <span class="stat">🧩 模式: <strong>${state.mode}</strong></span>
+  `;
+  if (data.images) {
+    stats.innerHTML += `<span class="stat">🖼️ 区域图: <strong>${data.images.length}</strong></span>`;
+  }
+
+  showToast('✅ OCR 完成');
+}
+
+// ── Copy ───────────────────────────────────────────────────────────────────
+copyBtn.addEventListener('click', () => {
+  const text = ocrOutput.textContent;
+  if (!text || text === '等待识别...') return;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('📋 已复制到剪贴板');
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast('📋 已复制到剪贴板');
+  });
+});
+
+// ── Init ───────────────────────────────────────────────────────────────────
+(async function init() {
+  const ok = await checkStatus();
+  if (ok) setStatus('✅ 就绪，可识别');
+  else setStatus('❌ 未就绪', 'error');
+
+  // Periodic status check
+  setInterval(async () => {
+    if (!state.processing) await checkStatus();
+  }, 30000);
+})();
+</script>
+</body>
+</html>

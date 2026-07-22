@@ -1,0 +1,32 @@
+name: Python CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: 安装测试依赖
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: 检查关键语法与未定义名称
+        run: python -m ruff check web_ui tests --select E9,F63,F7,F82
+
+      - name: 执行单元测试
+        run: python -m pytest -q
